@@ -1,0 +1,64 @@
+# Run everything with:  docker compose up --build
+# Configuration comes from a .env file next to this file (copy .env.example). Every value has a default,
+# so the stack also starts with no .env at all (the AI then runs in rules-only mode).
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/refunds}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-20000}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_REPLY_ENABLED: ${LLM_REPLY_ENABLED:-true}
+      LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-}
+      LLM_BREAKER_THRESHOLD: ${LLM_BREAKER_THRESHOLD:-3}
+      LLM_BREAKER_COOLDOWN_MS: ${LLM_BREAKER_COOLDOWN_MS:-30000}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-real-life}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@worknoon.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
+      REFUND_RATE_LIMIT: ${REFUND_RATE_LIMIT:-10}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,http://127.0.0.1:3000}
+    ports:
+      - "4000:4000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the browser bundle at build time. Re-run with --build after changing it.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo_data:

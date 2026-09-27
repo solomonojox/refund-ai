@@ -1,0 +1,37 @@
+{
+  "name": "refund-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node init && nest build",
+    "start": "node init && node dist/main",
+    "start:dev": "node init && nest start --watch",
+    "test": "nest build && node --test \"dist/**/*.spec.js\"",
+    "test:e2e": "node test/e2e.mjs",
+    "test:e2e:llm": "node test/e2e-llm.mjs",
+    "mock:gemini": "node test/mock-gemini.mjs",
+    "llm:smoke": "npm run build && node test/llm-smoke.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/mongoose": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "bcryptjs": "^2.4.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "mongoose": "^8.8.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/throttler": "^6.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,35 @@
+# Test overlay: runs the stack against a FAKE Gemini server so the AI code paths can be tested
+# end to end without an API key (including rate limits, garbage output and a "compromised" model).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up --build -d
+#   node backend/test/e2e.mjs        # API + policy scenarios
+#   node backend/test/e2e-llm.mjs    # AI layer: fallbacks, circuit breaker, reply validation, injection
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml down -v
+#
+# The tests reset the demo data, so do not run them against a stack you are presenting from.
+services:
+  mock-gemini:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./backend/test/mock-gemini.mjs:/app/mock-gemini.mjs:ro
+    command: ["node", "mock-gemini.mjs"]
+    environment:
+      MOCK_HOST: 0.0.0.0
+      MOCK_PORT: "9999"
+    ports:
+      - "9999:9999"
+
+  backend:
+    environment:
+      GEMINI_API_KEY: test-key
+      GEMINI_BASE_URL: http://mock-gemini:9999/v1beta
+      LLM_MAX_RETRIES: "1"
+      LLM_BREAKER_THRESHOLD: "3"
+      LLM_BREAKER_COOLDOWN_MS: "1500"
+      REFUND_RATE_LIMIT: "1000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      mock-gemini:
+        condition: service_started
