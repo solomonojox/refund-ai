@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node init && nest build",
-    "start": "node init && node dist/main",
-    "start:dev": "node init && nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main",
+    "start:dev": "nest start --watch",
     "test": "nest build && node --test \"dist/**/*.spec.js\"",
     "test:e2e": "node test/e2e.mjs",
     "test:e2e:llm": "node test/e2e-llm.mjs",
